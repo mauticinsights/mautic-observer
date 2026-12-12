@@ -36,7 +36,6 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\Event\TerminateEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 
@@ -359,7 +358,7 @@ final class EmailInsightsEventSubscriberFunctionalTest extends TestCase
         $leadModel = new LeadModel();
         $leadModel->listRows = [['id' => 10]];
         $queue = new DeferredOutboundEventQueue();
-        $buffer = new MauticEventBuffer($sender, $tokenProvider, new DisabledPersistentEventBuffer(), new NoopInsightsApiSendGate(), 5000);
+        $buffer = new MauticEventBuffer($sender, $tokenProvider, new DisabledPersistentEventBuffer(), new NoopInsightsApiSendGate(), 3600.0);
 
         $emailBuilder = new EmailInsightsContextBuilder(new LeadInsightsContextBuilder($leadModel));
         $subscriber = new EmailInsightsEventSubscriber($queue, $emailBuilder, $tokenProvider);
@@ -385,7 +384,6 @@ final class EmailInsightsEventSubscriberFunctionalTest extends TestCase
         $request = Request::create('/');
         $response = new Response();
         $flush = new EventBufferFlushSubscriber($buffer, $queue, new NoopInsightsApiSendGate());
-        $flush->onKernelResponse(new ResponseEvent($kernel, $request, HttpKernelInterface::MAIN_REQUEST, $response));
         $flush->onKernelTerminate(new TerminateEvent($kernel, $request, $response));
 
         // One batched POST: durable buffer off still accumulates in memory until flush(); deferred rows are not sent per enqueue.

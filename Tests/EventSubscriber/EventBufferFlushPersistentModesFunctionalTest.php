@@ -46,7 +46,7 @@ final class EventBufferFlushPersistentModesFunctionalTest extends TestCase
     public function testDeferredQueueDeliversSameEventsWithDurableOnOrOff(bool $usePersistentBuffer): void
     {
         $client = $this->createCapturingEventHttpClient();
-        $buffer = $this->createMauticEventBufferForTests($client, 5000, $usePersistentBuffer);
+        $buffer = $this->createMauticEventBufferForTests($client, 3600.0, $usePersistentBuffer);
         $queue = new DeferredOutboundEventQueue();
 
         $queue->enqueue(LeadEvents::LIST_POST_SAVE, [

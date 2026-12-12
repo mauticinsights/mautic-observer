@@ -28,7 +28,7 @@ final class EventEndpointFunctionalTest extends TestCase
     public function testFlushPostsJsonWithEventsKeyAndBearer(): void
     {
         $client = $this->createCapturingClient();
-        $buffer = $this->createBuffer($client, 1000);
+        $buffer = $this->createBuffer($client);
 
         $buffer->push('mautic.email.on_send', []);
         $buffer->push('mautic.lead_post_save', []);
@@ -52,7 +52,7 @@ final class EventEndpointFunctionalTest extends TestCase
     public function testLargeFlushIsChunkedIntoMultiplePosts(): void
     {
         $client = $this->createCapturingClient();
-        $buffer = $this->createBuffer($client, 10_000);
+        $buffer = $this->createBuffer($client);
 
         for ($i = 0; $i < 101; ++$i) {
             $buffer->push('mautic.email.on_send', []);
@@ -81,7 +81,7 @@ final class EventEndpointFunctionalTest extends TestCase
         });
     }
 
-    private function createBuffer(MockHttpClient $client, int $flushSize): MauticEventBuffer
+    private function createBuffer(MockHttpClient $client, float $drainIntervalSeconds = 3600.0): MauticEventBuffer
     {
         $integration = new Integration(true, [], InsightsApiConfig::NAME, [
             InsightsApiConfig::HTTP_TOKEN_FIELD => 'test-token',
@@ -90,6 +90,6 @@ final class EventEndpointFunctionalTest extends TestCase
         $sender = new ResilientEventSender($client, new NullLogger(), 1, 0);
         $tokenProvider = new InsightsOutboundTokenProvider($finder, new InsightsHttpTokenResolver(null), null);
 
-        return new MauticEventBuffer($sender, $tokenProvider, new EnabledNopPersistentBuffer(), new NoopInsightsApiSendGate(), $flushSize);
+        return new MauticEventBuffer($sender, $tokenProvider, new EnabledNopPersistentBuffer(), new NoopInsightsApiSendGate(), $drainIntervalSeconds);
     }
 }

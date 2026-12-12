@@ -7,8 +7,18 @@ Package: [`mauticinsights/mautic-observer`](https://packagist.org/packages/mauti
 ## What this plugin does
 
 - Listens to key Mautic events (contacts, email, campaigns, forms, page hits, segments)
-- Buffers and sends outbound payloads to the Insights API (`/event`, `/status`)
+- Buffers outbound payloads in an outbox and drains them to the Insights API (`/event`, `/status`)
 - Supports bulk sync on enable, segment reconcile after batch rebuilds, and a Health panel in the plugin UI
+
+## Outbound flush (live events)
+
+Live ingest does **not** HTTP-call Insights in the middle of a Mautic request. Events go to an in-memory / durable outbox and are drained:
+
+- on **`kernel.terminate`** (web) and **`console.terminate`** (CLI)
+- on long-lived Mautic workers via a **1 s** interval tick (no count-based HTTP flush — safe for large segment updates)
+- in POST chunks of at most **100** events
+
+See [docs/outbound-events.md](docs/outbound-events.md). Pin this line with `^5` for Mautic 5 (branches `6.x` / `7.x` ship `^6` / `^7`).
 
 ## Requirements
 
