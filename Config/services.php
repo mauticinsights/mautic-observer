@@ -86,7 +86,7 @@ return function (ContainerConfigurator $configurator): void {
         ->arg('$outboundTokenProvider', service(InsightsOutboundTokenProvider::class))
         ->arg('$persistentBuffer', service(ConfigurablePersistentEventBuffer::class))
         ->arg('$sendGate', service(InsightsApiSendGate::class))
-        ->arg('$flushSize', 50)
+        ->arg('$drainIntervalSeconds', 1.0)
         ->arg('$notifyUrl', InsightsApiConfig::EVENT_NOTIFY_URL)
         ->arg('$requestPayloadRootKey', 'events')
         ->arg('$syncSessionManager', service(SyncSessionManager::class));

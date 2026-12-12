@@ -35,7 +35,7 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Event\ResponseEvent;
+use Symfony\Component\HttpKernel\Event\TerminateEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 /**
@@ -917,7 +917,7 @@ final class LeadInsightsEventSubscriberTest extends TestCase
         $leadModel = new LeadModel();
         $leadModel->listRows = [];
         $queue = new DeferredOutboundEventQueue();
-        $buffer = new MauticEventBuffer($sender, $tokenProvider, new DisabledPersistentEventBuffer(), new NoopInsightsApiSendGate(), 5000);
+        $buffer = new MauticEventBuffer($sender, $tokenProvider, new DisabledPersistentEventBuffer(), new NoopInsightsApiSendGate(), 3600.0);
         $subscriber = new LeadInsightsEventSubscriber(
             $buffer,
             new LeadInsightsContextBuilder($leadModel),
@@ -945,8 +945,8 @@ final class LeadInsightsEventSubscriberTest extends TestCase
 
         $kernel = $this->createMock(HttpKernelInterface::class);
         $flushSubscriber = new EventBufferFlushSubscriber($buffer, $queue, new NoopInsightsApiSendGate());
-        $flushSubscriber->onKernelResponse(
-            new ResponseEvent($kernel, Request::create('/'), HttpKernelInterface::MAIN_REQUEST, new Response())
+        $flushSubscriber->onKernelTerminate(
+            new TerminateEvent($kernel, Request::create('/'), new Response())
         );
 
         $this->assertCount(1, $captured, 'Buffer OFF: all events must be batched into a single POST on flush');
@@ -1012,7 +1012,7 @@ final class LeadInsightsEventSubscriberTest extends TestCase
         $leadModel = new LeadModel();
         $leadModel->listRows = [['id' => 3]];
         $queue = new DeferredOutboundEventQueue();
-        $buffer = new MauticEventBuffer($sender, $tokenProvider, new DisabledPersistentEventBuffer(), new NoopInsightsApiSendGate(), 5000);
+        $buffer = new MauticEventBuffer($sender, $tokenProvider, new DisabledPersistentEventBuffer(), new NoopInsightsApiSendGate(), 3600.0);
         $subscriber = new LeadInsightsEventSubscriber(
             $buffer,
             new LeadInsightsContextBuilder($leadModel),
@@ -1024,8 +1024,8 @@ final class LeadInsightsEventSubscriberTest extends TestCase
         $integration->makePublished();
 
         $kernel = $this->createMock(HttpKernelInterface::class);
-        (new EventBufferFlushSubscriber($buffer, $queue, new NoopInsightsApiSendGate()))->onKernelResponse(
-            new ResponseEvent($kernel, Request::create('/'), HttpKernelInterface::MAIN_REQUEST, new Response())
+        (new EventBufferFlushSubscriber($buffer, $queue, new NoopInsightsApiSendGate()))->onKernelTerminate(
+            new TerminateEvent($kernel, Request::create('/'), new Response())
         );
 
         $this->assertSame([], $captured, 'Subscriber must not enqueue when outbound was inactive at event time, even if integration is published before flush');

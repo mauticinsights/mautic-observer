@@ -131,7 +131,7 @@ final class MauticEventBufferSortTest extends TestCase
             $tokenProvider,
             new DisabledPersistentEventBuffer(),
             new NoopInsightsApiSendGate(),
-            5000
+            3600.0
         );
     }
 }

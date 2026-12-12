@@ -37,7 +37,6 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\Event\TerminateEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 
@@ -157,7 +156,7 @@ final class CampaignAnalyticsEventSubscriberFunctionalTest extends TestCase
         $tokenProvider = new InsightsOutboundTokenProvider($finder, new InsightsHttpTokenResolver(null), null);
         $sender = new ResilientEventSender($client, new NullLogger(), 1, 0);
         $queue = new DeferredOutboundEventQueue();
-        $buffer = new MauticEventBuffer($sender, $tokenProvider, new DisabledPersistentEventBuffer(), new NoopInsightsApiSendGate(), 5000);
+        $buffer = new MauticEventBuffer($sender, $tokenProvider, new DisabledPersistentEventBuffer(), new NoopInsightsApiSendGate(), 3600.0);
         $subscriber = new CampaignAnalyticsEventSubscriber($buffer, $queue, $tokenProvider, new CampaignGraphEventsSerializer());
 
         $c = new Campaign(5, 'Batch camp');
@@ -171,7 +170,6 @@ final class CampaignAnalyticsEventSubscriberFunctionalTest extends TestCase
         $request = Request::create('/');
         $response = new Response();
         $flush = new EventBufferFlushSubscriber($buffer, $queue, new NoopInsightsApiSendGate());
-        $flush->onKernelResponse(new ResponseEvent($kernel, $request, HttpKernelInterface::MAIN_REQUEST, $response));
         $flush->onKernelTerminate(new TerminateEvent($kernel, $request, $response));
 
         $this->assertCount(1, $captured);

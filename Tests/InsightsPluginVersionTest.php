@@ -16,6 +16,7 @@ final class InsightsPluginVersionTest extends TestCase
         $expected = $json['version'] ?? null;
 
         $this->assertIsString($expected);
+        $this->assertSame('7.0.8', $expected);
         $this->assertSame($expected, InsightsPluginVersion::get());
     }
 }

@@ -49,7 +49,7 @@ trait CapturingBufferTestSupport
      * @param bool $usePersistentBuffer {@see EnabledNopPersistentBuffer} (integration durable buffer ON) vs {@see DisabledPersistentEventBuffer} (OFF).
      *                                  Both paths must deliver the same deferred rows to {@see InsightsApiConfig::EVENT_NOTIFY_URL}.
      */
-    private function createMauticEventBufferForTests(MockHttpClient $client, int $flushSize = 5000, bool $usePersistentBuffer = true): MauticEventBuffer
+    private function createMauticEventBufferForTests(MockHttpClient $client, float $drainIntervalSeconds = 3600.0, bool $usePersistentBuffer = true): MauticEventBuffer
     {
         $integration = new Integration(true, [], InsightsApiConfig::NAME, [
             InsightsApiConfig::HTTP_TOKEN_FIELD => 'test-token',
@@ -66,7 +66,7 @@ trait CapturingBufferTestSupport
             $tokenProvider,
             $persistent,
             new NoopInsightsApiSendGate(),
-            $flushSize,
+            $drainIntervalSeconds,
             InsightsApiConfig::EVENT_NOTIFY_URL,
             'events',
         );

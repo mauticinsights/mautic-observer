@@ -2,6 +2,26 @@
 
 Observes Mautic contact, email, campaign, form, page and segment events and streams them to the [Mautic Insights](https://mauticinsights.com/) ingest API.
 
+Package: [`mauticinsights/mautic-observer`](https://packagist.org/packages/mauticinsights/mautic-observer) on Packagist.
+
+**This branch (`7.x`) targets Mautic 7.**
+
+## What this plugin does
+
+- Listens to key Mautic events (contacts, email, campaigns, forms, page hits, segments)
+- Buffers outbound payloads in an outbox and drains them to the Insights API (`/event`, `/status`)
+- Supports bulk sync on enable, segment reconcile after batch rebuilds, and a Health panel in the plugin UI
+
+## Outbound flush (live events)
+
+Live ingest does **not** HTTP-call Insights in the middle of a Mautic request. Events go to an in-memory / durable outbox and are drained:
+
+- on **`kernel.terminate`** (web) and **`console.terminate`** (CLI)
+- on long-lived Mautic workers via a **1 s** interval tick (no count-based HTTP flush — safe for large segment updates)
+- in POST chunks of at most **100** events
+
+See [docs/outbound-events.md](docs/outbound-events.md). This branch pins with `^7` for Mautic 7 (use `^5` / `^6` on the other lines).
+
 ## Requirements
 
 | Line | PHP | Mautic | Packagist constraint |
