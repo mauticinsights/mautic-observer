@@ -1,6 +1,19 @@
 # Mautic Insights observer plugin — outbound events
 
-The plugin lives in **`mautic-observer/`** (Symfony bundle `MauticPlugin\MauticInsightsBundle`). It batches JSON to the MauticInsights ingest API (`POST …/event`, body `{ "events": [ … ] }`) after the Mautic request, via `DeferredOutboundEventQueue` + `MauticEventBuffer` (see bundle code and [`../../mauticinsights/docs/lead-events.md`](../../mauticinsights/docs/lead-events.md) for the general pipeline).
+The plugin lives in **`mautic-observer/`** (Symfony bundle `MauticPlugin\MauticInsightsBundle`). It batches JSON to the MauticInsights ingest API (`POST …/event`, body `{ "events": [ … ] }`) via `DeferredOutboundEventQueue` + `MauticEventBuffer` (see bundle code and app docs such as `lead-events.md` for the general pipeline).
+
+## Outbound flush model
+
+1. **Hot path = outbox only.** `push()` / deferred enqueue never call the Insights HTTP API. Rows sit in memory and spill into the durable buffer in batches of 100 (RAM cap for large CLI runs such as segment rebuilds).
+2. **HTTP drain**
+   - Web: `kernel.terminate` only (not `kernel.response`) via `EventBufferFlushSubscriber`.
+   - Short CLI: `console.terminate`.
+   - Long-lived Mautic workers (`messenger:consume`, campaigns, segments, …): in-process **interval** drain inside `MauticEventBuffer` (**1 s**). No count-based HTTP trigger — a 20k contact segment update must not POST every 100 rows.
+3. **Chunking:** each drain sends separate POSTs of at most **100** events. One tick may send multiple chunks until the outbox is empty (or the send gate backs off).
+4. **No dedicated `mautic:insights:flush` command.** Leftover durable backlog is picked up on the next terminate or worker interval tick.
+5. **Latency:** plugin interval ≈ 1 s; Insights realtime publisher keeps an intentional ~3 s safety lag. Total near-realtime is seconds, not “end of worker process”.
+
+Bulk sync (`bulk: true`) still uses `ResilientEventSender` directly after terminate and stays outside this live outbox path.
 
 ---
 
