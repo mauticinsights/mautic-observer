@@ -19,5 +19,5 @@ interface IntegrationInterface
 
     public function getIntegrationConfiguration(): Integration;
 
-    public function setIntegrationConfiguration(Integration $integration);
+    public function setIntegrationConfiguration(Integration $integration): void;
 }
